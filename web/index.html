@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>渔销智配｜水产出塘与订单协同助手</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand"><span class="brand-mark">渔</span><div>渔销智配<small>水产出塘与订单协同助手</small></div></div>
+  <nav>
+    <a class="active" href="#overview">总览</a><a href="#orders">订单中心</a><a href="#ponds">塘口中心</a><a href="#intelligence">智能分析</a><a href="#rules">规则边界</a>
+  </nav>
+  <div class="data-notice"><b>演示原型</b><span>页面数据为模拟数据；未核验规则不会参与自动决策。</span></div>
+</aside>
+<main>
+  <section class="hero" id="overview">
+    <div><p class="eyebrow">2026 上海海洋大学人工智能应用创新挑战赛</p><h1>把“今天怎么出塘”变成<br>可解释的协同决策</h1><p>面向南美白对虾养殖销售场景，连接塘口、订单和异常信息，形成可追溯的匹配建议。</p></div>
+    <div class="hero-actions"><button class="ghost" onclick="openDialog('pondDialog')">+ 新增塘口</button><button class="ghost" onclick="openDialog('orderDialog')">+ 录入订单</button><button onclick="showMatch()">生成匹配建议</button></div>
+  </section>
+
+  <section class="metric-grid" id="metrics"></section>
+
+  <section class="two-col" id="orders">
+    <article class="panel wide"><div class="panel-head"><div><p class="eyebrow">订单中心</p><h2>订单匹配进度</h2><p>按交付日期排列。系统只提供建议，确认动作由人员完成。</p></div><a class="text-action" href="/api/export/orders">导出订单表 ↓</a></div>
+      <div class="table-wrap"><table><thead><tr><th>订单编号</th><th>买方</th><th>规格</th><th>需求量</th><th>已匹配</th><th>交付日期</th><th>状态</th></tr></thead><tbody id="ordersTable"></tbody></table></div>
+    </article>
+    <article class="panel"><div class="panel-head"><div><p class="eyebrow">异常中心</p><h2>待处理事项</h2></div><span class="badge warn">需人工处理</span></div><div class="stack" id="exceptions"></div></article>
+  </section>
+
+  <section class="panel" id="ponds"><div class="panel-head"><div><p class="eyebrow">塘口中心</p><h2>可供货信息</h2><p>“待确认”塘口只显示为备选，不参与自动方案。</p></div><button class="small-btn" onclick="openDialog('pondDialog')">新增塘口</button></div><div class="pond-grid" id="pondCards"></div></section>
+
+  <section class="two-col" id="intelligence">
+    <article class="panel wide"><div class="panel-head"><div><p class="eyebrow">智能分析</p><h2>问一问当前供需</h2><p>基于本地业务数据和约束规则，给出可复核的分析提示。</p></div><span class="badge">规则型分析</span></div>
+      <div class="quick-questions"><button onclick="ask('当前缺口有多大？')">当前缺口有多大？</button><button onclick="ask('哪些订单需要优先协商？')">哪些订单需要优先协商？</button><button onclick="ask('可出塘的塘口有哪些？')">可出塘的塘口有哪些？</button></div>
+      <div class="assistant-box"><div class="assistant-icon">渔</div><p id="assistantAnswer">你可以从常见问题开始，系统会基于当前模拟数据给出分析提示。</p></div>
+      <small id="analysisSource"></small><form class="ask-form" id="askForm"><input id="question" placeholder="例如：哪些订单存在供货缺口？"><button>分析</button></form>
+    </article>
+    <article class="panel" id="rules"><div class="panel-head"><div><p class="eyebrow">规则边界</p><h2>待核验规则</h2><p>当前均不自动生效。</p></div></div><div class="stack" id="rulesList"></div></article>
+  </section>
+
+  <section class="panel"><h2>销售测算</h2><p>按已确认分配量计算销售额，仅扣除录入的整单运输费用；不包含养殖、起捕、包装和损耗成本，因此不是利润。</p><div class="table-wrap"><table><thead><tr><th>订单</th><th>报价</th><th>预计销售额</th><th>整单运输费用</th><th>扣运输费后金额</th></tr></thead><tbody id="costTable"></tbody></table></div></section>
+  <section class="panel"><h2>操作记录</h2><div id="auditList"></div></section>
+</main>
+
+<dialog id="matchDialog"><div class="dialog-top"><div><p class="eyebrow">订单协同</p><h2>匹配建议方案</h2></div><button class="close" onclick="closeDialog('matchDialog')">×</button></div><p id="matchNotice" class="muted"></p><div id="matchList" class="match-list"></div><div class="dialog-actions"><button class="ghost" onclick="closeDialog('matchDialog')">返回修改</button><button id="applyPlan" onclick="applyPlan()">确认写入分配记录</button></div></dialog>
+
+<dialog id="pondDialog"><div class="dialog-top"><div><p class="eyebrow">塘口中心</p><h2>新增塘口</h2></div><button class="close" onclick="closeDialog('pondDialog')">×</button></div><form id="pondForm" class="form-grid"><label>塘口编号<input name="code" placeholder="如 D04" required></label><label>养殖品种<input name="species" value="南美白对虾" required></label><label>预计可供量（斤）<input type="number" name="available_kg" min="1" required></label><label>规格<input name="size_range" placeholder="如 30-40头/斤" required></label><label>计划出塘日期<input type="date" name="harvest_date" required></label><label>状态<select name="readiness"><option>待确认</option><option>可出塘</option><option>暂缓</option></select></label><label>水温（°C）<input type="number" step="0.1" name="temperature_c"></label><label>盐度（ppt）<input type="number" step="0.1" name="salinity_ppt"></label><label class="full">备注<textarea name="notes" placeholder="可记录抽样日期、待确认事项等"></textarea></label><div class="form-actions full"><button type="button" class="ghost" onclick="closeDialog('pondDialog')">取消</button><button>保存塘口</button></div></form></dialog>
+
+<dialog id="orderDialog"><div class="dialog-top"><div><p class="eyebrow">订单中心</p><h2>录入订单</h2></div><button class="close" onclick="closeDialog('orderDialog')">×</button></div><form id="orderForm" class="form-grid"><label>订单编号<input name="order_no" placeholder="如 ORD-20261007-01" required></label><label>买方名称<input name="buyer_name" required></label><label>养殖品种<input name="species" value="南美白对虾" required></label><label>规格<input name="size_range" placeholder="如 30-40头/斤" required></label><label>需求量（斤）<input type="number" name="required_kg" min="1" required></label><label>报价（元/斤）<input type="number" name="quoted_price" min="0" step="0.01" required></label><label>交付日期<input type="date" name="delivery_date" required></label><label>运输费用（元）<input type="number" name="transport_cost" min="0" step="0.01"></label><label class="full">包装/交付要求<textarea name="packing_requirement" placeholder="例如：规格一致、保温箱运输等"></textarea></label><div class="form-actions full"><button type="button" class="ghost" onclick="closeDialog('orderDialog')">取消</button><button>保存订单</button></div></form></dialog>
+<div id="toast" role="status"></div><script src="app.js?v=20261008"></script>
+</body></html>
